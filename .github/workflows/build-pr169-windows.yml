@@ -1,0 +1,70 @@
+name: Build Windows x64 installer for PR 169
+
+on:
+  push:
+    branches:
+      - build/pr-169-windows-x64
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    if: github.repository == 'wsemsem/FlClashX'
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Check out the PR commit
+        uses: actions/checkout@v5
+        with:
+          ref: '9a5ff1354758cb0e7e65bac1fd003724c0726efe'
+          persist-credentials: false
+
+      - name: Verify source
+        shell: pwsh
+        run: |
+          $revision = git rev-parse HEAD
+          if ($revision -ne '9a5ff1354758cb0e7e65bac1fd003724c0726efe') {
+            throw "Unexpected source commit: $revision"
+          }
+          git config --global core.longpaths true
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.1'
+          cache: false
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.6'
+          cache: false
+
+      - name: Set up Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          flutter pub get
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dart setup.dart windows --env stable --arch amd64 --targets exe -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $installer = Get-Item 'dist/FlClashX-windows-amd64-setup.exe' -ErrorAction Stop
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $installer.FullName).Hash
+          Write-Output "Installer SHA-256: $hash"
+          "$hash  $($installer.Name)" | Set-Content -Encoding ascii 'dist/SHA256SUMS.txt'
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlClashX-windows-x64-PR169
+          path: |
+            dist/FlClashX-windows-amd64-setup.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
