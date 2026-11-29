@@ -46,6 +46,7 @@ class SetupAction extends _$SetupAction {
   _SetupInputs? _appliedInputs;
   var _lastPushDuration = Duration.zero;
   var _pendingForceApply = false;
+  int? _ruleRefreshProfileId;
   var _pushes = 0;
   var _tunMissed = false;
   var _configRequests = 0;
@@ -463,6 +464,12 @@ class SetupAction extends _$SetupAction {
   @protected
   Duration get maxApplyDebounce => const Duration(seconds: 10);
 
+  /// A subscription can keep its rule-providers while their sets change.
+  void applyProfileRefreshingRules() {
+    _ruleRefreshProfileId = ref.read(currentProfileIdProvider);
+    applyProfileDebounce(silence: true);
+  }
+
   void applyProfileDebounce({bool silence = false, bool force = false}) {
     _configRequests++;
     _pendingForceApply |= force;
@@ -574,8 +581,12 @@ class SetupAction extends _$SetupAction {
     Future<void> Function()? preloadInvoke,
   }) async {
     _configRequests++;
-    final result = await _setupScheduler.run(() {
-      return _setupConfig(
+    final result = await _setupScheduler.run(() async {
+      final flagged = _ruleRefreshProfileId;
+      final refreshRules =
+          flagged != null && flagged == ref.read(currentProfileIdProvider);
+      if (!refreshRules) _ruleRefreshProfileId = null;
+      final result = await _setupConfig(
         force: force,
         silence: silence,
         preloadInvoke: preloadInvoke,
@@ -584,6 +595,15 @@ class SetupAction extends _$SetupAction {
           await ref.read(providersProvider.notifier).syncProviders();
         },
       );
+      if (refreshRules &&
+          result == _SetupTaskResult.completed &&
+          _ruleRefreshProfileId == flagged) {
+        _ruleRefreshProfileId = null;
+        unawaited(
+          ref.read(proxiesActionProvider.notifier).refreshRuleProviders(),
+        );
+      }
+      return result;
     });
     if (result != _SetupTaskResult.handoffToCoreRestart) {
       if (result == _SetupTaskResult.completed) _reconcileTun();
