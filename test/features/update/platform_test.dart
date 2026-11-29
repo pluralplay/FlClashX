@@ -138,6 +138,24 @@ void main() {
   });
 
   group('macOS', () {
+    test('below macOS 12 the update is the legacy build', () {
+      expect(macosUpdateArchs(['amd64'], 'Version 11.7.10 (Build 20G1427)'), [
+        'amd64-legacy',
+      ]);
+      expect(macosUpdateArchs(['amd64'], 'Version 12.7.6 (Build 21H1320)'), [
+        'amd64',
+      ]);
+      expect(macosUpdateArchs(['arm64'], 'Version 26.1 (Build 25B78)'), [
+        'arm64',
+      ]);
+      expect(
+        const UpdateTarget(UpdateInstallKind.macos, [
+          'amd64-legacy',
+        ]).assetName('amd64-legacy'),
+        'FlClashX-macos-amd64-legacy.dmg',
+      );
+    });
+
     late Directory root;
     late String bundle;
     late File image;
@@ -170,7 +188,7 @@ void main() {
         case '/usr/bin/ditto':
           await Directory(arguments[1]).create(recursive: true);
           return ProcessResult(0, 0, '', '');
-        case '/usr/bin/plutil':
+        case '/usr/libexec/PlistBuddy':
           final path = arguments.last;
           final ok = vouches?.call(path) ?? true;
           return ProcessResult(0, 0, ok ? 'com.follow.clashx' : 'evil', '');

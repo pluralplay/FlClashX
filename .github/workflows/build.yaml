@@ -20,6 +20,7 @@ env:
   # Go that runs there.
   GO_VERSION_MACOS: '1.26.11'
   NDK_VERSION: r28c
+  LEGACY_MACOS: '11.3'
 
 jobs:
   dart:
@@ -355,6 +356,10 @@ jobs:
             os: macos-26-intel
             arch: amd64
           - platform: macos
+            os: macos-26-intel
+            arch: amd64
+            legacy: true
+          - platform: macos
             os: macos-26
             arch: arm64
           - platform: windows
@@ -390,10 +395,21 @@ jobs:
           } >> android/local.properties
 
       - name: Setup Go
+        if: ${{ !matrix.legacy }}
         uses: actions/setup-go@v6
         with:
           go-version: ${{ matrix.platform == 'macos' && env.GO_VERSION_MACOS || env.GO_VERSION }}
           cache: ${{ env.BRANCH_CACHE }}
+          cache-dependency-path: core/go.sum
+
+      # Stock Go 1.25+ links for macOS 12; MetaCubeX's, which mihomo releases use, does not.
+      - name: Setup Go for the legacy build
+        if: matrix.legacy
+        uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6.4.0
+        with:
+          go-download-base-url: 'https://github.com/MetaCubeX/go/releases/download/build'
+          go-version: '1.26'
+          cache: false
           cache-dependency-path: core/go.sum
 
       - name: Setup Gradle
@@ -418,13 +434,59 @@ jobs:
         with:
           channel: ${{ matrix.flutter-channel || 'stable' }}
           flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: ${{ env.BRANCH_CACHE }}
+          # The legacy build patches the SDK under the regular Intel build's key.
+          cache: ${{ env.BRANCH_CACHE == 'true' && !matrix.legacy }}
 
       - name: Setup Xcode
         if: startsWith(matrix.platform,'macos')
         run: |
           sudo xcode-select -s /Applications/Xcode_26.3.app || sudo xcode-select -s /Applications/Xcode_26.2.app
           xcodebuild -version
+
+      - name: Lower Flutter's macOS minimum to ${{ env.LEGACY_MACOS }}
+        if: matrix.legacy
+        run: |
+          tools="$FLUTTER_ROOT/packages/flutter_tools"
+          lower() {
+            sed -i '' "s/$2/$3/" "$tools/$1"
+            grep -q "$3" "$tools/$1" || { echo "$1 no longer holds $2"; exit 1; }
+          }
+          lower lib/src/darwin/darwin.dart 'macos => Version(12, 0, null)' 'macos => Version(11, 3, null)'
+          lower lib/src/isolated/native_assets/macos/native_assets.dart 'targetMacOSVersion = 13;' 'targetMacOSVersion = 11;'
+          rm -f "$FLUTTER_ROOT/bin/cache/flutter_tools.snapshot" "$FLUTTER_ROOT/bin/cache/flutter_tools.stamp"
+          flutter precache --macos
+          sed -i '' "s/MACOSX_DEPLOYMENT_TARGET = 12.0;/MACOSX_DEPLOYMENT_TARGET = $LEGACY_MACOS;/" macos/Runner.xcodeproj/project.pbxproj
+          if grep -q 'MACOSX_DEPLOYMENT_TARGET = 12' macos/Runner.xcodeproj/project.pbxproj; then
+            echo 'the Runner still targets macOS 12'; exit 1
+          fi
+          echo "MACOSX_DEPLOYMENT_TARGET=$LEGACY_MACOS" >> "$GITHUB_ENV"
+
+      # The engine is built for macOS 12; NSConstantIntegerNumber and Swift 5.4 hold it at 11.3.
+      - name: Lower the engine's minimum to ${{ env.LEGACY_MACOS }}
+        if: matrix.legacy
+        run: |
+          found=0
+          while IFS= read -r -d '' binary; do
+            sdk=$(vtool -arch x86_64 -show-build "$binary" | awk '$1 == "sdk" {print $2; exit}')
+            vtool -set-build-version macos "$LEGACY_MACOS" "$sdk" -replace -output "$binary.lowered" "$binary"
+            mv "$binary.lowered" "$binary"
+            codesign --force --sign - --preserve-metadata=identifier "$binary"
+            found=$((found + 1))
+          done < <(find "$FLUTTER_ROOT/bin/cache/artifacts/engine" -path '*/FlutterMacOS.framework/Versions/A/FlutterMacOS' -type f -print0)
+          [ "$found" -gt 0 ] || { echo 'no FlutterMacOS in the engine cache'; exit 1; }
+
+      # sqlite3's prebuilt library targets macOS 13; its own release built here does not.
+      - name: Build SQLite from source
+        if: matrix.legacy
+        env:
+          SQLITE: sqlite-amalgamation-3530400
+          SQLITE_SHA256: 1e71ddf93849c6a6ecf58b827c0692073d2dd7ee40196158068f7b29f422e87d
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/sqlite.zip" "https://sqlite.org/2026/$SQLITE.zip"
+          echo "$SQLITE_SHA256  $RUNNER_TEMP/sqlite.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/sqlite.zip" -d build
+          perl -0pi -e 's/^  user_defines:\n/  user_defines:\n    sqlite3:\n      source: source\n      path: build\/$ENV{SQLITE}\/sqlite3.c\n/m' pubspec.yaml
+          grep -q "path: build/$SQLITE/sqlite3.c" pubspec.yaml
 
       - name: Setup NDK
         if: startsWith(matrix.platform,'android')
@@ -489,6 +551,35 @@ jobs:
           APPLE_DEVELOPER_ID: ${{ startsWith(matrix.platform,'macos') && env.IS_STABLE == 'true' && secrets.APPLE_DEVELOPER_ID || '' }}
         run: dart setup.dart ${{ matrix.platform }} ${{ env.IS_STABLE == 'true' && '--env stable' || '' }} -v
 
+      - name: Check every legacy binary runs on macOS ${{ env.LEGACY_MACOS }}
+        if: matrix.legacy
+        run: |
+          app=$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' | head -1)
+          [ -d "$app" ] || { echo 'no app was built'; exit 1; }
+          checked=0
+          failed=0
+          while IFS= read -r -d '' file; do
+            file -b "$file" | grep -q 'Mach-O' || continue
+            info=$(vtool -arch x86_64 -show-build "$file" 2>&1) || {
+              echo "vtool failed on ${file#$app/}: $info"; failed=1; continue; }
+            minos=$(awk '$1 == "minos" || $1 == "version" {print $2; exit}' <<< "$info")
+            if [ -z "$minos" ]; then
+              echo "no minimum macOS in ${file#$app/}"; failed=1; continue
+            fi
+            checked=$((checked + 1))
+            echo "$minos  ${file#$app/}"
+            if [ "$(printf '%s\n%s\n' "$minos" "$LEGACY_MACOS" | sort -V | tail -1)" != "$LEGACY_MACOS" ]; then
+              failed=1
+            fi
+          done < <(find "$app" -type f -print0)
+          plist_min=$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")
+          echo "LSMinimumSystemVersion $plist_min"
+          [ "$plist_min" = "$LEGACY_MACOS" ] || failed=1
+          if [ "$checked" = 0 ] || [ "$failed" = 1 ]; then
+            echo "not every binary runs on macOS $LEGACY_MACOS (checked $checked)"
+            exit 1
+          fi
+
       - name: Notarize macOS
         if: startsWith(matrix.platform,'macos') && env.IS_STABLE == 'true'
         env:
@@ -519,10 +610,14 @@ jobs:
           spctl --assess --type execute -vv build/macos/Build/Products/Release/FlClashX.app
           rm "$key"
 
+      - name: Name the legacy DMG
+        if: matrix.legacy
+        run: mv dist/FlClashX-macos-amd64.dmg dist/FlClashX-macos-amd64-legacy.dmg
+
       - name: Upload
         uses: actions/upload-artifact@v6
         with:
-          name: artifact-${{ matrix.platform }}${{ matrix.arch && format('-{0}', matrix.arch) }}
+          name: artifact-${{ matrix.platform }}${{ matrix.arch && format('-{0}', matrix.arch) }}${{ matrix.legacy && '-legacy' || '' }}
           path: ./dist
           overwrite: true
 

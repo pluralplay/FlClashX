@@ -12,14 +12,14 @@ ProcessResult _result(int code, {String stdout = '', String stderr = ''}) =>
 
 typedef _Bundle = ({String? id, String? team, bool valid, bool notarized});
 
-/// Answers plutil, codesign and spctl for the bundles it knows.
+/// Answers PlistBuddy, codesign and spctl for the bundles it knows.
 ProcessRunner _macos(Map<String, _Bundle> bundles) =>
     (executable, arguments, {environment}) async {
       String bundleOf(String path) =>
           bundles.keys.firstWhere((bundle) => path.startsWith(bundle));
       final bundle = bundles[bundleOf(arguments.last)]!;
       switch (executable) {
-        case '/usr/bin/plutil':
+        case '/usr/libexec/PlistBuddy':
           return bundle.id == null
               ? _result(1)
               : _result(0, stdout: '${bundle.id}\n');
