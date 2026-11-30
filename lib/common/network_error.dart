@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:fl_clash/common/webdav.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:http2/http2.dart' show TransportException;
 
 enum _Kind {
   timeout,
@@ -95,7 +96,9 @@ _Failure? _fromTransport(Object? cause) {
     SocketException(:final message)
         when message.startsWith('Failed host lookup') =>
       const _Failure(_Kind.hostLookup),
-    SocketException() || HttpException() => const _Failure(_Kind.connection),
+    SocketException() ||
+    HttpException() ||
+    TransportException() => const _Failure(_Kind.connection),
     _ => null,
   };
 }

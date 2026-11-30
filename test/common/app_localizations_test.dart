@@ -12,6 +12,7 @@ import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http2/http2.dart' show TransportConnectionException;
 
 void main() {
   late AppLocalizations appLocalizations;
@@ -53,6 +54,13 @@ void main() {
         dioError(
           DioExceptionType.connectionError,
           cause: const SocketException('Connection refused'),
+        ),
+        (l) => l.networkConnectionError,
+      ),
+      'HTTP/2 connection lost': (
+        dioError(
+          DioExceptionType.unknown,
+          cause: TransportConnectionException(0, 'connection closed'),
         ),
         (l) => l.networkConnectionError,
       ),
@@ -111,6 +119,10 @@ void main() {
       ),
       dioError(DioExceptionType.badResponse, statusCode: 429),
       dioError(DioExceptionType.badResponse, statusCode: 503),
+      dioError(
+        DioExceptionType.unknown,
+        cause: TransportConnectionException(0, 'connection closed'),
+      ),
       const SocketException('Network is unreachable'),
     ];
     final lasting = [
