@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.5.9 (2026-11-30)
+
+**Features**
+
+- Intel Macs on macOS 11.3 Big Sur get their own legacy DMG (df60723)
+- **providers** Updating a subscription also picks up changed rule sets right away (7438a79)
+- **subscription** Subscriptions download over HTTP/2 when the server supports it (1226534)
+
 ## v0.5.8 (2026-11-18)
 
 **Features**
