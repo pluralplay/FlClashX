@@ -340,6 +340,8 @@ jobs:
     # Releases publish where the release links point: the public repository.
     if: github.repository == 'pluralplay/FlClashX' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ${{ matrix.os }}
+    # The legacy DMG is a best-effort extra; its failure leaves the release to the rest.
+    continue-on-error: ${{ matrix.legacy == true }}
     strategy:
       fail-fast: false
       matrix:
