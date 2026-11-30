@@ -23,6 +23,26 @@
               "id": "1226534",
               "scope": "subscription",
               "text": "Subscriptions download over HTTP/2 when the server supports it"
+            },
+            {
+              "id": "324c290",
+              "scope": "android",
+              "text": "A 1x1 home screen widget turns the VPN on and off and shows its state"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "entries": [
+            {
+              "id": "107803f",
+              "scope": "headers",
+              "text": "The app colour no longer changes to the system accent when switching to a profile that does not set one"
+            },
+            {
+              "id": "36baa22",
+              "scope": "linux",
+              "text": "On Linux the Core started by the Helper reaches the app again instead of failing with EACCES, so the VPN turns on — thanks to libmur-dev"
             }
           ]
         }

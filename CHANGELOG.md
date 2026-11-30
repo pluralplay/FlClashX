@@ -7,6 +7,12 @@
 - Intel Macs on macOS 11.3 Big Sur get their own legacy DMG (df60723)
 - **providers** Updating a subscription also picks up changed rule sets right away (7438a79)
 - **subscription** Subscriptions download over HTTP/2 when the server supports it (1226534)
+- **android** A 1x1 home screen widget turns the VPN on and off and shows its state (324c290)
+
+**Bug Fixes**
+
+- **headers** The app colour no longer changes to the system accent when switching to a profile that does not set one (107803f)
+- **linux** On Linux the Core started by the Helper reaches the app again instead of failing with EACCES, so the VPN turns on — thanks to libmur-dev (36baa22)
 
 ## v0.5.8 (2026-11-18)
 
