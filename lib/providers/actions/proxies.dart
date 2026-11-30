@@ -40,6 +40,8 @@ class ProxiesAction extends _$ProxiesAction {
 
   final TaskPool _delayTestPool = TaskPool(maxConcurrentDelayTests);
 
+  static const ruleRefreshMinAge = Duration(minutes: 5);
+
   /// The Core answers a test within twice its timeout; a null that took this
   /// long is the RPC guard giving up on a Core that went silent.
   @visibleForTesting
@@ -479,6 +481,45 @@ class ProxiesAction extends _$ProxiesAction {
             .read(updatingKeysProvider.notifier)
             .stop(provider.updatingKey, operation);
       }
+    }
+  }
+
+  /// The Core sends each set's ETag, so an unchanged one costs a 304.
+  Future<void> refreshRuleProviders() async {
+    final List<ExternalProvider> providers;
+    try {
+      providers = await _core.getExternalProviders();
+    } catch (error) {
+      commonPrint.log(
+        'rule providers refresh failed: ${compactError(error)}',
+        logLevel: coreFailureLogLevel(error),
+      );
+      return;
+    }
+    final now = DateTime.now();
+    await Future.wait([
+      for (final provider in providers)
+        if (provider.type == 'Rule' &&
+            provider.vehicleType == 'HTTP' &&
+            now.difference(provider.updateAt) >= ruleRefreshMinAge)
+          _refreshRuleProvider(provider),
+    ]);
+  }
+
+  Future<void> _refreshRuleProvider(ExternalProvider provider) async {
+    try {
+      final message = await updateProvider(provider);
+      if (message.isNotEmpty) {
+        commonPrint.log(
+          'rule provider ${provider.name}: $message',
+          logLevel: LogLevel.warning,
+        );
+      }
+    } catch (error) {
+      commonPrint.log(
+        'rule provider ${provider.name}: ${compactError(error)}',
+        logLevel: coreFailureLogLevel(error),
+      );
     }
   }
 

@@ -67,7 +67,7 @@ Future<UpdatePlatform> resolveUpdatePlatform({required ExitApp exitApp}) async {
   if (Platform.isMacOS) {
     return MacosUpdatePlatform(
       bundle: macosBundleOf(executable),
-      archs: archs,
+      archs: macosUpdateArchs(archs, Platform.operatingSystemVersion),
       run: runProcess,
       exitApp: exitApp,
     );
@@ -100,6 +100,15 @@ Future<UpdatePlatform> resolveUpdatePlatform({required ExitApp exitApp}) async {
     run: runProcess,
     exitApp: exitApp,
   );
+}
+
+/// macOS before 12 runs only the legacy build, which the release carries
+/// beside the regular one; on a newer macOS it moves to the regular build.
+@visibleForTesting
+List<String> macosUpdateArchs(List<String> archs, String osVersion) {
+  final major = RegExp(r'(\d+)\.').firstMatch(osVersion)?.group(1);
+  final legacy = major != null && int.parse(major) < 12;
+  return [for (final arch in archs) legacy ? '$arch-legacy' : arch];
 }
 
 String macosBundleOf(String executable) =>

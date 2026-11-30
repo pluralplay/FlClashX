@@ -67,13 +67,11 @@ class MacosCodeSign {
 
   const MacosCodeSign(this.run);
 
+  /// plutil's raw output needs macOS 12, which the legacy build predates.
   Future<String?> bundleId(String bundle) async {
-    final result = await run('/usr/bin/plutil', [
-      '-extract',
-      'CFBundleIdentifier',
-      'raw',
-      '-o',
-      '-',
+    final result = await run('/usr/libexec/PlistBuddy', [
+      '-c',
+      'Print :CFBundleIdentifier',
       p.join(bundle, 'Contents', 'Info.plist'),
     ]);
     final id = '${result.stdout}'.trim();

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/download_adapter.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/foundation.dart' show compute, visibleForTesting;
@@ -13,6 +14,7 @@ import 'package:flutter/foundation.dart' show compute, visibleForTesting;
 class Request {
   late final Dio dio;
   late final Dio _clashDio;
+  late final Dio _subscriptionDio;
 
   ProviderReader? _read;
 
@@ -23,30 +25,59 @@ class Request {
   Request() {
     dio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
     _clashDio = Dio();
-    _clashDio.httpClientAdapter = _proxiedAdapter();
+    _subscriptionDio = Dio();
+    resetClient();
   }
 
-  IOHttpClientAdapter _proxiedAdapter() => IOHttpClientAdapter(
+  String _findProxy(Uri uri) {
+    final read = _read;
+    if (read == null) {
+      return 'DIRECT';
+    }
+    return FlClashHttpOverrides.findProxyForReader(read, uri);
+  }
+
+  bool _allowBadCertificate(
+    X509Certificate certificate,
+    String host,
+    int port,
+  ) {
+    final read = _read;
+    return read != null &&
+        FlClashHttpOverrides.allowBadCertificateForReader(
+          read,
+          certificate,
+          host,
+          port,
+        );
+  }
+
+  /// The adapter keeps the first HttpClient it makes, under whatever
+  /// HttpOverrides held then; a test that changes them starts a new one.
+  @visibleForTesting
+  void resetClient() {
+    _clashDio.httpClientAdapter = _http1Adapter();
+    _subscriptionDio.httpClientAdapter = DownloadAdapter(
+      userAgent: () => globalState.ua,
+      findProxy: _findProxy,
+      allowBadCertificate: _allowBadCertificate,
+      http1: _http1Adapter(),
+    );
+  }
+
+  IOHttpClientAdapter _http1Adapter() => IOHttpClientAdapter(
     createHttpClient: () {
       final client = HttpClient();
-      client.findProxy = (Uri uri) {
+      client.findProxy = (uri) {
         client.userAgent = globalState.ua;
-        final read = _read;
-        if (read == null) {
-          return 'DIRECT';
-        }
-        return FlClashHttpOverrides.findProxyForReader(read, uri);
+        return _findProxy(uri);
       };
       return client;
     },
   );
 
-  /// The adapter keeps the first HttpClient it makes, under whatever
-  /// HttpOverrides held then; a test that changes them starts a new one.
-  @visibleForTesting
-  void resetClient() => _clashDio.httpClientAdapter = _proxiedAdapter();
-
   Future<Response<T>> _download<T>(
+    Dio client,
     String url,
     ResponseType responseType, {
     Duration timeout = downloadTimeoutDuration,
@@ -55,7 +86,7 @@ class Request {
     final target = downloadTarget(url);
     final cancelToken = CancelToken();
     var oversized = false;
-    return _clashDio
+    return client
         .getUri<T>(
           target.uri,
           options: Options(
@@ -100,6 +131,7 @@ class Request {
   }) async {
     try {
       return await _download<Uint8List>(
+        _subscriptionDio,
         url,
         ResponseType.bytes,
         timeout: timeout,
@@ -116,7 +148,7 @@ class Request {
 
   Future<Response<String>> getTextResponseForUrl(String url) async {
     try {
-      return await _download<String>(url, ResponseType.plain);
+      return await _download<String>(_clashDio, url, ResponseType.plain);
     } catch (e) {
       commonPrint.log(
         'getTextResponseForUrl error ${compactError(e)}',

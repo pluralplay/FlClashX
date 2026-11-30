@@ -40,6 +40,7 @@
             <td>
                 <a href="https://github.com/pluralplay/FlClashX/releases/download/vVERSION/FlClashX-macos-arm64.dmg"><img src="https://img.shields.io/badge/DMG-Apple%20Silicon-%23000000.svg?logo=apple"></a><br>
                 <a href="https://github.com/pluralplay/FlClashX/releases/download/vVERSION/FlClashX-macos-amd64.dmg"><img src="https://img.shields.io/badge/DMG-Intel%20X64-%2300A9E0.svg?logo=apple"></a><br>
+                <a href="https://github.com/pluralplay/FlClashX/releases/download/vVERSION/FlClashX-macos-amd64-legacy.dmg"><img src="https://img.shields.io/badge/DMG-Intel%20Legacy%20%28macOS%2011.3%2B%29-%23808080.svg?logo=apple"></a><br>
             </td>
         </tr>
         <tr>

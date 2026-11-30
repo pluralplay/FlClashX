@@ -353,9 +353,7 @@ class ProfilesAction extends _$ProfilesAction {
         return;
       }
       if (profile.id == ref.read(currentProfileIdProvider)) {
-        ref
-            .read(setupActionProvider.notifier)
-            .applyProfileDebounce(silence: true);
+        ref.read(setupActionProvider.notifier).applyProfileRefreshingRules();
       } else {
         final label = ref
             .read(profilesProvider.notifier)
