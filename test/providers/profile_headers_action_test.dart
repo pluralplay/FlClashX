@@ -688,6 +688,31 @@ void main() {
   });
 
   group('settings a profile holds go back to the user\'s', () {
+    test('the colour, which a profile without one leaves alone', () async {
+      void setColor(int? color) => container
+          .read(themeSettingProvider.notifier)
+          .update((state) => state.copyWith(primaryColor: color));
+      int? color() => container.read(themeSettingProvider).primaryColor;
+      setColor(0xFF03A9F4);
+
+      await select(_profile(1));
+      expect(color(), 0xFF03A9F4);
+
+      setColor(0xFF4CAF50);
+      await select(_profile(2));
+      expect(color(), 0xFF4CAF50);
+
+      await select(_profile(3, view: 'app.color:3366CC'));
+      expect(color(), 0xFF3366CC);
+      await select(_profile(1));
+      expect(color(), 0xFF4CAF50);
+
+      setColor(null);
+      await select(_profile(3, view: 'app.color:3366CC'));
+      await select(_profile(2));
+      expect(color(), isNull);
+    });
+
     test('when switching to a profile without the headers', () async {
       setThemeMode(ThemeMode.light);
       container
