@@ -487,6 +487,17 @@ hooks:
       });
     });
 
+    test('the deb hands the install tree back to root on upgrade', () {
+      final stable = setup.debPostinstOf(setup.stableDesktop);
+      expect(stable, startsWith('#!/bin/sh\nset -e\n'));
+      expect(stable, contains('configure) ;; *) exit 0 ;;'));
+      expect(stable, contains('chown -R root:root /opt/FlClashX\n'));
+      expect(
+        setup.debPostinstOf(setup.preDesktop),
+        contains('chown -R root:root /opt/FlClashXPre\n'),
+      );
+    });
+
     test('bundles the AppIndicator libraries the tray links', () {
       const ldd = '''
 \tlinux-vdso.so.1 (0x00007ffd)
