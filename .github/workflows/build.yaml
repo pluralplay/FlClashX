@@ -28,7 +28,7 @@ jobs:
     # A private copy pays for its Actions minutes, so it runs the checks only when
     # started by hand.
     if: &checks github.event_name == 'workflow_dispatch' || !github.event.repository.private
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -97,7 +97,7 @@ jobs:
   plugins:
     name: Plugins
     if: *checks
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -128,11 +128,11 @@ jobs:
       matrix:
         include:
           - platform: linux
-            os: ubuntu-24.04
+            os: blacksmith-4vcpu-ubuntu-2404
           - platform: windows
-            os: windows-2022
+            os: blacksmith-4vcpu-windows-2025
           - platform: macos
-            os: macos-26
+            os: blacksmith-6vcpu-macos-26
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -188,7 +188,7 @@ jobs:
   go:
     name: Go core
     if: *checks
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -229,7 +229,7 @@ jobs:
   android:
     name: Android unit tests
     if: *checks
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -293,7 +293,7 @@ jobs:
   rust:
     name: Rust
     if: *checks
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -319,7 +319,7 @@ jobs:
   windows-helper-test:
     name: Windows helper test
     if: *checks
-    runs-on: windows-2022
+    runs-on: blacksmith-4vcpu-windows-2025
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -347,29 +347,29 @@ jobs:
       matrix:
         include:
           - platform: android
-            os: ubuntu-24.04
+            os: blacksmith-4vcpu-ubuntu-2404
           - platform: windows
-            os: windows-2022
+            os: blacksmith-4vcpu-windows-2025
             arch: amd64
           - platform: linux
-            os: ubuntu-22.04
+            os: blacksmith-4vcpu-ubuntu-2404
             arch: amd64
           - platform: macos
-            os: macos-26-intel
+            os: blacksmith-6vcpu-macos-26
             arch: amd64
           - platform: macos
-            os: macos-26-intel
+            os: blacksmith-6vcpu-macos-26
             arch: amd64
             legacy: true
           - platform: macos
-            os: macos-26
+            os: blacksmith-6vcpu-macos-26
             arch: arm64
           - platform: windows
-            os: windows-11-arm
+            os: blacksmith-4vcpu-windows-2025
             arch: arm64
             flutter-channel: master
           - platform: linux
-            os: ubuntu-24.04-arm
+            os: blacksmith-4vcpu-ubuntu-2404-arm
             arch: arm64
             flutter-channel: master
 
@@ -633,7 +633,7 @@ jobs:
       always() && needs.build.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -729,7 +729,7 @@ jobs:
   aur-publish:
     needs: [ upload ]
     if: always() && needs.upload.result == 'success'
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -829,7 +829,7 @@ jobs:
     needs: [ upload, aur-publish ]
     # Posts as long as the GitHub release succeeded, whatever AUR did.
     if: always() && needs.upload.result == 'success'
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Checkout
         uses: actions/checkout@v5
