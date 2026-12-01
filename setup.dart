@@ -925,6 +925,17 @@ String debControlOf(
   ].join('\n');
 }
 
+/// Packages up to 0.4 were built without `--root-owner-group`, so their
+/// directories belong to the CI user. dpkg keeps the owner of a directory that
+/// already exists on upgrade, and the Helper refuses a non-root `/opt` tree.
+String debPostinstOf(DesktopIdentity identity) => [
+  '#!/bin/sh',
+  'set -e',
+  'case "\${1:-}" in configure) ;; *) exit 0 ;; esac',
+  'chown -R root:root /opt/${identity.installDir}',
+  '',
+].join('\n');
+
 Future<void> _packageDeb(
   _Build build,
   String bundle,
@@ -939,6 +950,7 @@ Future<void> _packageDeb(
   control.writeAsStringSync(
     debControlOf(config, identity, version: build.version, arch: build.arch),
   );
+  _writeExecutable(p.join(root, 'DEBIAN', 'postinst'), debPostinstOf(identity));
   final postrm = channelScripts(
     _scripts(config, 'postuninstall_scripts'),
     identity,
