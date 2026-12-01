@@ -6,9 +6,9 @@
 
 ## FlClashX
 
-[![Downloads](https://img.shields.io/github/downloads/pluralplay/FlClashX/total?style=flat-square&logo=github)](https://github.com/pluralplay/FlClashX/releases/)
-[![Last Version](https://img.shields.io/github/release/pluralplay/FlClashX/all.svg?style=flat-square)](https://github.com/pluralplay/FlClashX/releases/)
-[![License](https://img.shields.io/github/license/pluralplay/FlClashX?style=flat-square)](LICENSE)
+[![Downloads](https://img.shields.io/github/downloads/flclashx/FlClashX/total?style=flat-square&logo=github)](https://github.com/flclashx/FlClashX/releases/)
+[![Last Version](https://img.shields.io/github/release/flclashx/FlClashX/all.svg?style=flat-square)](https://github.com/flclashx/FlClashX/releases/)
+[![License](https://img.shields.io/github/license/flclashx/FlClashX?style=flat-square)](LICENSE)
 
 [![Channel](https://img.shields.io/badge/Telegram-Chat-blue?style=flat-square&logo=telegram)](https://t.me/FlClashX)
 
@@ -115,7 +115,7 @@ sudo dnf install libayatana-appindicator-gtk3     # Fedora
 
 ## Download
 
-Builds are on [GitHub Releases](https://github.com/pluralplay/FlClashX/releases).
+Builds are on [GitHub Releases](https://github.com/flclashx/FlClashX/releases).
 
 | Platform | Packages |
 | --- | --- |
@@ -124,14 +124,14 @@ Builds are on [GitHub Releases](https://github.com/pluralplay/FlClashX/releases)
 | macOS 12 and later | DMG for Apple Silicon and Intel |
 | Linux | `.deb`, `.rpm` and AppImage, for x64 and ARM64; `flclashx-bin` and `flclashx-git` on the AUR |
 
-<a href="https://github.com/pluralplay/FlClashX/releases"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" width="200px"/></a>
+<a href="https://github.com/flclashx/FlClashX/releases"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" width="200px"/></a>
 
 ## Build from source
 
 You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50, [Go](https://go.dev/dl/) 1.27 and [Rust](https://rustup.rs/) installed through rustup. Each platform builds on its own host, except Android, which builds anywhere.
 
 ```bash
-git clone https://github.com/pluralplay/FlClashX.git
+git clone https://github.com/flclashx/FlClashX.git
 cd FlClashX
 flutter pub get
 dart setup.dart android   # or windows, macos, linux

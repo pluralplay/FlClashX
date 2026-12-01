@@ -2,7 +2,7 @@ script_template: inno_setup.iss
 app_id: D915C0D1-2F5B-4676-97D5-6D55F3EF45A4
 app_name: FlClashX
 publisher: pluralplay
-publisher_url: https://github.com/pluralplay/FlClashX
+publisher_url: https://github.com/flclashx/FlClashX
 display_name: FlClashX
 executable_name: FlClashX.exe
 output_base_file_name: FlClashX.exe

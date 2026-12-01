@@ -338,7 +338,7 @@ jobs:
 
   build:
     # Releases publish where the release links point: the public repository.
-    if: github.repository == 'pluralplay/FlClashX' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: github.repository == 'flclashx/FlClashX' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ${{ matrix.os }}
     # The legacy DMG is a best-effort extra; its failure leaves the release to the rest.
     continue-on-error: ${{ matrix.legacy == true }}
@@ -709,7 +709,7 @@ jobs:
             exit 0
           fi
           dart run tool/sign_update_manifest.dart --version "$TAG" \
-            --base-url "https://github.com/pluralplay/FlClashX/releases/download/$TAG" \
+            --base-url "https://github.com/flclashx/FlClashX/releases/download/$TAG" \
             --out ./dist/manifest.json ./dist
 
       - name: Release

@@ -86,7 +86,7 @@ void main() {
       version: 'v0.5.1',
       files: releaseFiles([dist.path]),
       baseUrl:
-          'https://github.com/pluralplay/FlClashX/releases/download/v0.5.1/',
+          'https://github.com/flclashx/FlClashX/releases/download/v0.5.1/',
       seed: seed,
     );
     expect(signed.publicKey, publicKey);
@@ -95,14 +95,14 @@ void main() {
       {
         'name': 'FlClashX-android-universal.apk',
         'url':
-            'https://github.com/pluralplay/FlClashX/releases/download/v0.5.1/'
+            'https://github.com/flclashx/FlClashX/releases/download/v0.5.1/'
             'FlClashX-android-universal.apk',
         'sha256': sha256.convert(utf8.encode('a')).toString(),
       },
       {
         'name': 'FlClashX-macos-arm64.dmg',
         'url':
-            'https://github.com/pluralplay/FlClashX/releases/download/v0.5.1/'
+            'https://github.com/flclashx/FlClashX/releases/download/v0.5.1/'
             'FlClashX-macos-arm64.dmg',
         'sha256': sha256.convert(payload).toString(),
       },
