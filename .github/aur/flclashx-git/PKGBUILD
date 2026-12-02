@@ -13,7 +13,7 @@ arch=(
     'aarch64'
     'x86_64'
 )
-url="https://github.com/pluralplay/FlClashX"
+url="https://github.com/flclashx/FlClashX"
 license=('GPL-3.0')
 conflicts=("${_appname}")
 provides=("${_appname}=${pkgver}")

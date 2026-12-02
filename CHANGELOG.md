@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.5.10 (2026-12-02)
+
+**Features**
+
+- **proxies** The card of the proxy in use has a thin outline, so it stands out in a long list (ae45845)
+
+**Bug Fixes**
+
+- **linux** After a deb upgrade from 0.4 the install directory belongs to root again, so the Helper installs and TUN turns on — thanks to Samriel (1af2def)
+- **linux** On Linux with the proprietary NVIDIA driver the window shows the whole interface again instead of a corner of it — thanks to Samriel (b141b04)
+
 ## v0.5.9 (2026-11-30)
 
 **Features**

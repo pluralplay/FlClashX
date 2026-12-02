@@ -11,7 +11,7 @@ import 'package:fl_clash/features/update/platform.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _name = 'FlClashX-macos-arm64.dmg';
-const _url = 'https://github.com/pluralplay/FlClashX/releases/download/v0.5.1';
+const _url = 'https://github.com/flclashx/FlClashX/releases/download/v0.5.1';
 final _payload = Uint8List.fromList(List.generate(4096, (i) => i % 256));
 
 class _Adapter implements HttpClientAdapter {
@@ -135,7 +135,7 @@ void main() {
         dio: Dio()..httpClientAdapter = adapter,
         keeping: keeping,
       ),
-      repository: 'pluralplay/FlClashX',
+      repository: 'flclashx/FlClashX',
       pre: false,
       manifest: manifest,
       installBlocker: () => blocker,
@@ -448,7 +448,7 @@ void main() {
         root: () async => root,
         dio: Dio()..httpClientAdapter = adapter,
       ),
-      repository: 'pluralplay/FlClashX',
+      repository: 'flclashx/FlClashX',
       pre: false,
       installBlocker: () => null,
     );

@@ -399,6 +399,33 @@ void main() {
     );
   });
 
+  testWidgets('only the card of the proxy in use is outlined', (tester) async {
+    final group = Group(
+      type: GroupType.Selector,
+      name: 'B',
+      now: 'B-1',
+      all: [for (var i = 0; i < 3; i++) Proxy(name: 'B-$i', type: 'ss')],
+    );
+    globalContainer.read(groupsProvider.notifier).value = [group];
+    globalContainer
+        .read(_tabStateProvider.notifier)
+        .set(_tabState([_group('A'), group]));
+    await pumpTabView(tester);
+
+    CommonCard cardOf(String name) => tester.widget<CommonCard>(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text(name),
+          matching: find.byType(ProxyCard),
+        ),
+        matching: find.byType(CommonCard),
+      ),
+    );
+    expect(cardOf('B-1').isSelected && cardOf('B-1').outlinesSelection, true);
+    expect(cardOf('B-0').isSelected, false);
+    expect(cardOf('B-2').isSelected, false);
+  });
+
   testWidgets('a new current group leaves the visible cards as they were', (
     tester,
   ) async {

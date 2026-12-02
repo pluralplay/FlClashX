@@ -1,7 +1,7 @@
 import 'package:fl_clash/features/update/asset.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _repository = 'pluralplay/FlClashX';
+const _repository = 'flclashx/FlClashX';
 
 Map<String, dynamic> _asset(String name, {int size = 1000, String? url}) => {
   'name': name,
