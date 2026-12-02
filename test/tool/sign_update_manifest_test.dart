@@ -85,8 +85,7 @@ void main() {
     final signed = await buildSignedManifest(
       version: 'v0.5.1',
       files: releaseFiles([dist.path]),
-      baseUrl:
-          'https://github.com/flclashx/FlClashX/releases/download/v0.5.1/',
+      baseUrl: 'https://github.com/flclashx/FlClashX/releases/download/v0.5.1/',
       seed: seed,
     );
     expect(signed.publicKey, publicKey);
