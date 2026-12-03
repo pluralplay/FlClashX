@@ -39,8 +39,10 @@ const double _lensMagnify = 0.16;
 const double _liftSnap = 0.975;
 const double _liftRelease = 0.04;
 const double _hoverMagnet = 0.2;
+
+/// The share of the lens's [_hoverMagnet] lean that the item under the cursor
+/// takes, so the item drifts toward the pointer without leaving its slot.
 const double _hoverParallax = 0.5;
-const double _hoverAlpha = 0.08;
 const double _hoverSwell = 0.4;
 const double _jellySpeed = 3;
 const double _jellyStretch = 0.2;
@@ -89,9 +91,6 @@ final _settleSpring = SpringDescription.withDurationAndBounce(
 final _hoverSpring = SpringDescription.withDurationAndBounce(
   duration: const Duration(milliseconds: 260),
   bounce: 0.18,
-);
-final _fadeSpring = SpringDescription.withDurationAndBounce(
-  duration: const Duration(milliseconds: 200),
 );
 final _glowInSpring = SpringDescription.withDurationAndBounce(
   duration: const Duration(milliseconds: 100),
@@ -893,8 +892,6 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     with TickerProviderStateMixin {
   late final _Spring _lens = _Spring(this, _selectedIndex.toDouble());
   late final _Spring _lift = _Spring(this, 0);
-  late final _Spring _hover = _Spring(this, 0);
-  late final _Spring _hoverShow = _Spring(this, 0);
   late final _Spring _swell = _Spring(this, 0);
   late final _Spring _stretch = _Spring(this, 0);
   late final _Spring _jelly = _Spring(this, 0, rest: _jellyRest);
@@ -906,7 +903,6 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
   Offset _glowAt = Offset.zero;
   late final Listenable _barMotion = Listenable.merge([_swell, _stretch]);
   late final Listenable _motion = Listenable.merge([_lens, _lift, _jelly]);
-  late final Listenable _hoverMotion = Listenable.merge([_hover, _hoverShow]);
   final List<_Spring> _parallax = [];
   bool _lifted = false;
   int? _pointer;
@@ -960,8 +956,6 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     }
     _lens.dispose();
     _lift.dispose();
-    _hover.dispose();
-    _hoverShow.dispose();
     _swell.dispose();
     _stretch.dispose();
     _jelly.dispose();
@@ -1079,20 +1073,14 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     }
   }
 
-  void _showHover() {
+  /// Leans the items and lens toward the cursor. Nothing is drawn under it:
+  /// a highlight there reads as a second selection.
+  void _trackHover() {
     final cursor = _cursor;
     if (cursor == null || _pointer != null || widget.destinations.isEmpty) {
       return;
     }
-    final position = _positionAt(cursor);
-    final target = _leanAt(position);
-    _hoverAt.value = position;
-    if (_hoverShow.target == 0 && _hoverShow.value == 0) {
-      _hover.jumpTo(target);
-    } else {
-      _hover.springTo(target, _hoverSpring);
-    }
-    _hoverShow.springTo(1, _fadeSpring);
+    _hoverAt.value = _positionAt(cursor);
     _leanLens();
   }
 
@@ -1105,18 +1093,17 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
 
   void _handleHover(PointerHoverEvent event) {
     // The engine synthesizes a hover before a touch lands, and the touch
-    // pointer lingers until removed, so a tap would leave the highlight on.
+    // pointer lingers until removed, so a tap would leave the bar swollen.
     if (event.kind == PointerDeviceKind.touch) {
       return;
     }
     _cursor = event.localPosition;
-    _showHover();
+    _trackHover();
     _settleSwell(_settleSpring);
   }
 
   void _handleExit(PointerExitEvent event) {
     _cursor = null;
-    _hoverShow.springTo(0, _fadeSpring);
     _hoverAt.value = null;
     _leanLens();
     _settleSwell(_settleSpring);
@@ -1129,7 +1116,6 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     _pointer = event.pointer;
     _tracker = VelocityTracker.withKind(event.kind)
       ..addPosition(event.timeStamp, event.localPosition);
-    _hoverShow.springTo(0, _fadeSpring);
     _hoverAt.value = null;
     _swell.springTo(1, _pressSpring);
     _glowAt = event.localPosition;
@@ -1163,7 +1149,7 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
     _stretch.springTo(0, _pressSpring);
     if (_cursor != null) {
       _cursor = event.localPosition;
-      _showHover();
+      _trackHover();
     }
     _settleSwell(_pressSpring);
   }
@@ -1360,18 +1346,6 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
                               glass: glass,
                             ),
                           ),
-                        if (widget.destinations.isNotEmpty)
-                          AnimatedBuilder(
-                            animation: _hoverMotion,
-                            builder: (_, _) => _HoverHighlight(
-                              start:
-                                  layout.inset +
-                                  (_hover.value + 0.5) * layout.pitch -
-                                  layout.lens / 2,
-                              width: layout.lens,
-                              opacity: _hoverShow.value,
-                            ),
-                          ),
                         if (glassLens && widget.destinations.isNotEmpty)
                           AnimatedBuilder(
                             animation: _motion,
@@ -1408,42 +1382,6 @@ class _FloatingNavigationBarState extends State<FloatingNavigationBar>
         child: child,
       ),
       child: bar,
-    );
-  }
-}
-
-/// The pointer's highlight, drawn to the destination under it and leaning a
-/// little toward the cursor, as iPadOS highlights a tab bar item; the item
-/// under it follows the cursor half as far.
-class _HoverHighlight extends StatelessWidget {
-  const _HoverHighlight({
-    required this.start,
-    required this.width,
-    required this.opacity,
-  });
-
-  final double start;
-  final double width;
-  final double opacity;
-
-  @override
-  Widget build(BuildContext context) {
-    final alpha = _hoverAlpha * opacity.clamp(0.0, 1.0);
-    if (alpha == 0) {
-      return const SizedBox.shrink();
-    }
-    return Positioned.directional(
-      textDirection: Directionality.of(context),
-      start: start,
-      top: 0,
-      bottom: 0,
-      width: width,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: context.colorScheme.onSurface.withValues(alpha: alpha),
-          shape: AppShape.full,
-        ),
-      ),
     );
   }
 }
