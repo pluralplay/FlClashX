@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -401,12 +400,22 @@ class _MiniScreenPainter extends CustomPainter {
     Canvas canvas,
     Rect rect,
     Color color,
-    ShapeBorder shape, {
-    List<BoxShadow>? shadows,
-  }) {
-    ShapeDecoration(color: color, shape: shape, shadows: shadows)
-        .createBoxPainter(() {})
-        .paint(canvas, rect.topLeft, ImageConfiguration(size: rect.size));
+    OutlinedBorder shape,
+  ) {
+    final paint = Paint()..color = color;
+    if (shape.preferPaintInterior) {
+      shape.paintInterior(canvas, rect, paint);
+    } else {
+      canvas.drawPath(shape.getOuterPath(rect), paint);
+    }
+  }
+
+  static void _paintShadow(Canvas canvas, Rect bar, BoxShadow shadow) {
+    AppShape.full.paintInterior(
+      canvas,
+      bar.shift(shadow.offset).inflate(shadow.spreadRadius),
+      shadow.toPaint(),
+    );
   }
 
   @override
@@ -423,7 +432,8 @@ class _MiniScreenPainter extends CustomPainter {
     if (_glass) {
       _paintGlassBar(canvas, geometry, shadow);
     } else if (floatingBar) {
-      _fill(canvas, geometry.bar, dock, AppShape.full, shadows: [shadow]);
+      _paintShadow(canvas, geometry.bar, shadow);
+      _fill(canvas, geometry.bar, dock, AppShape.full);
     } else {
       canvas.drawRect(geometry.bar, Paint()..color = dock);
     }
@@ -462,14 +472,15 @@ class _MiniScreenPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// The page frosted under a tint, ringed with light and casting its shadow
-  /// only outside, after what [LiquidGlass] does at full size.
+  /// The pill after [LiquidGlass]; a flat page-colored haze stands in for blur.
   void _paintGlassBar(Canvas canvas, _MiniGeometry geometry, BoxShadow shadow) {
     final bar = geometry.bar;
     final unit = geometry.unit;
     final path = AppShape.full.getOuterPath(bar);
     final style = LiquidGlassStyle.pill(colorScheme);
-    final blur = unit * 0.4;
+    final haze = SurfaceLevel.page
+        .colorOf(colorScheme)
+        .withValues(alpha: style.haze);
     canvas
       ..save()
       ..clipPath(
@@ -478,23 +489,13 @@ class _MiniScreenPainter extends CustomPainter {
           ..addRect(bar.inflate(unit * 3))
           ..addPath(path, Offset.zero),
       );
-    AppShape.full.paintInterior(
-      canvas,
-      bar.shift(shadow.offset),
-      shadow.toPaint(),
-    );
+    _paintShadow(canvas, bar, shadow);
+    final rimWidth = unit * 0.15;
     canvas
       ..restore()
       ..save()
       ..clipPath(path)
-      ..saveLayer(
-        bar,
-        Paint()..imageFilter = ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-      );
-    _paintPages(canvas, geometry);
-    final rimWidth = unit * 0.15;
-    canvas
-      ..restore()
+      ..drawPath(path, Paint()..color = haze)
       ..drawPath(path, Paint()..color = style.tint)
       ..drawPath(
         AppShape.full.getOuterPath(bar.deflate(rimWidth / 2)),
@@ -654,7 +655,7 @@ class _PageSketch {
     h * unit,
   );
 
-  ShapeBorder _shape(double extent) =>
+  RoundedSuperellipseBorder _shape(double extent) =>
       AppShape.all(AppCorner.fit(unit * extent));
 
   void _block(Rect rect, Color color, {double extent = 5}) {
