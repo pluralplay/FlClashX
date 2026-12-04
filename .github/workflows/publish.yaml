@@ -23,10 +23,10 @@ on:
 jobs:
   aur-publish:
     if: ${{ inputs.aur }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: useblacksmith/checkout@v1
 
       - name: Setup SSH for AUR
         env:
@@ -138,10 +138,10 @@ jobs:
     needs: [aur-publish]
     # Runs even if AUR was skipped/failed, as long as Telegram is requested.
     if: ${{ always() && inputs.telegram }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: useblacksmith/checkout@v1
         with:
           fetch-depth: 0
 

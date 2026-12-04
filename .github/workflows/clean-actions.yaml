@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   clean:
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Delete old workflow runs
         env:
