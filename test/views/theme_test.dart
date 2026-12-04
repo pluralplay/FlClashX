@@ -248,6 +248,65 @@ void main() {
   });
 
   group('liquid glass', () {
+    testWidgets('a static glass preview paints the page only once', (
+      tester,
+    ) async {
+      const size = Size(96, 128);
+      await tester.pumpWidget(
+        const MiniScreen(
+          colorScheme: ColorScheme.light(),
+          floatingBar: true,
+          liquidGlass: true,
+        ),
+      );
+      final painter = tester
+          .widget<CustomPaint>(find.byType(CustomPaint))
+          .painter!;
+      final canvas = TestRecordingCanvas();
+      painter.paint(canvas, size);
+      final calls = canvas.invocations.map((call) => call.invocation);
+      expect(calls.where((call) => call.memberName == #saveLayer), isEmpty);
+      expect(
+        calls.where(
+          (call) =>
+              call.memberName == #drawRect &&
+              call.positionalArguments.first == (Offset.zero & size),
+        ),
+        hasLength(1),
+      );
+    });
+
+    testWidgets('a static glass preview hazes the page under its tint', (
+      tester,
+    ) async {
+      const colorScheme = ColorScheme.dark();
+      await tester.pumpWidget(
+        const MiniScreen(
+          colorScheme: colorScheme,
+          floatingBar: true,
+          liquidGlass: true,
+        ),
+      );
+      final painter = tester
+          .widget<CustomPaint>(find.byType(CustomPaint))
+          .painter!;
+      final canvas = TestRecordingCanvas();
+      painter.paint(canvas, const Size(96, 128));
+      final fills = [
+        for (final call in canvas.invocations)
+          if (call.invocation.memberName == #drawPath)
+            (call.invocation.positionalArguments[1] as Paint).color.toARGB32(),
+      ];
+      final style = LiquidGlassStyle.pill(colorScheme);
+      final haze = SurfaceLevel.page
+          .colorOf(colorScheme)
+          .withValues(alpha: style.haze);
+      expect(
+        fills,
+        containsAllInOrder([haze.toARGB32(), style.tint.toARGB32()]),
+      );
+    });
+
     testWidgets('is off until a tier is chosen, and switches back', (
       tester,
     ) async {
@@ -264,6 +323,10 @@ void main() {
       await tester.tap(choice('Standard'));
       await tester.pumpAndSettle();
       expect(readTheme().liquidGlass, LiquidGlassMode.standard);
+
+      await tester.tap(choice('Ultra'));
+      await tester.pumpAndSettle();
+      expect(readTheme().liquidGlass, LiquidGlassMode.ultra);
 
       await tester.tap(choice('None'));
       await tester.pumpAndSettle();

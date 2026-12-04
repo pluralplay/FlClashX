@@ -387,7 +387,7 @@ void main() {
   });
 
   testWidgets(
-    'a hovering pointer highlights and draws only the item under it',
+    'a hovering pointer draws only the item under it, and highlights nothing',
     (tester) async {
       await _pumpHome(
         tester,
@@ -400,11 +400,11 @@ void main() {
           .descendant(of: bar, matching: find.byType(GlyphIcon))
           .last;
       final resting = tester.getRect(tools);
-      // The lens is drawn first, so the highlight is the last positioned child.
       final positioned = find.descendant(
         of: bar,
         matching: find.byType(Positioned),
       );
+      final lens = tester.getRect(positioned);
 
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(mouse.removePointer);
@@ -413,17 +413,10 @@ void main() {
       await tester.pumpAndSettle();
       final hovered = tester.getRect(tools);
       expect(hovered.width, moreOrLessEquals(resting.width));
-      expect(positioned, findsNWidgets(2));
-      final highlight =
-          tester.getCenter(positioned.last).dx - resting.center.dx;
+      expect(positioned, findsOneWidget);
       final drawn = hovered.center.dx - resting.center.dx;
       expect(drawn, greaterThan(0.5));
-      expect(drawn, moreOrLessEquals(highlight / 2, epsilon: 0.5));
-      expect(highlight, lessThan(30));
-      expect(
-        tester.getRect(positioned.first),
-        rectMoreOrLessEquals(tester.getRect(positioned.last)),
-      );
+      expect(drawn, lessThan(15));
 
       await mouse.moveTo(resting.center - const Offset(80, 0));
       for (var i = 0; i < 30; i++) {
@@ -436,6 +429,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getCenter(tools).dx, moreOrLessEquals(resting.center.dx));
 
+      final dashboard = find
+          .descendant(of: bar, matching: find.byType(GlyphIcon))
+          .first;
+      await mouse.moveTo(tester.getCenter(dashboard));
+      await tester.pumpAndSettle();
+      expect(positioned, findsOneWidget);
+      expect(tester.getRect(positioned), rectMoreOrLessEquals(lens));
+
       await mouse.moveTo(resting.center);
       await tester.pumpAndSettle();
 
@@ -444,7 +445,7 @@ void main() {
       expect(positioned, findsOneWidget);
       await mouse.up();
       await tester.pumpAndSettle();
-      expect(positioned, findsNWidgets(2));
+      expect(positioned, findsOneWidget);
 
       await mouse.moveTo(Offset.zero);
       await tester.pumpAndSettle();
@@ -453,28 +454,28 @@ void main() {
     },
   );
 
-  testWidgets('a tap leaves no highlight behind', (tester) async {
+  testWidgets('a touch, hovered before it lands, leaves the bar at rest', (
+    tester,
+  ) async {
     await _pumpHome(tester);
     final bar = find.byType(FloatingNavigationBar);
+    final resting = tester.getRect(bar);
+    Rect painted() => _painted(tester, tester.renderObject(bar), resting);
     final tools = find
         .descendant(of: bar, matching: find.byType(GlyphIcon))
         .last;
-    final positioned = find.descendant(
-      of: bar,
-      matching: find.byType(Positioned),
-    );
 
     final finger = await tester.createGesture();
     addTearDown(finger.removePointer);
     await finger.addPointer(location: Offset.zero);
     await finger.moveTo(tester.getCenter(tools));
     await tester.pumpAndSettle();
-    expect(positioned, findsOneWidget);
+    expect(painted(), resting);
 
     await finger.down(tester.getCenter(tools));
     await finger.up();
     await tester.pumpAndSettle();
-    expect(positioned, findsOneWidget);
+    expect(painted(), resting);
   });
 
   for (final floating in [true, false]) {
